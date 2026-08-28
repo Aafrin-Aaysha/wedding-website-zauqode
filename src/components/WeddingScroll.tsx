@@ -1,17 +1,20 @@
-import { useEffect, useRef } from 'react';
+﻿import { useEffect, useRef, useState, ReactNode } from 'react';
 
-type Props = { onProgressChange?: (progress: number) => void };
+type Props = { 
+  onProgressChange?: (progress: number) => void;
+  children?: ReactNode;
+};
 const TOTAL_FRAMES = 397;
 const CACHE_RADIUS = 60;
 const INITIAL_PRELOAD = 40;
 const CONCURRENCY = 6;
-const src = (index: number) => `/frames-webp/frame_${String(index + 1).padStart(4, '0')}.webp`;
+const src = (index: number) => `/frames-webp/frame_` + String(index + 1).padStart(4, '0') + `.webp`;
 const clamp = (number: number) => Math.min(Math.max(number, 0), 1);
 
-/** Canvas frame sequence with a rolling decoded-image cache and no image DOM nodes. */
-export default function WeddingScroll({ onProgressChange }: Props) {
+export default function WeddingScroll({ onProgressChange, children }: Props) {
   const sectionRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -37,7 +40,15 @@ export default function WeddingScroll({ onProgressChange }: Props) {
       while (loading.size < CONCURRENCY && queue.length) {
         const index = queue.shift()!; queued.delete(index); loading.add(index);
         const image = new Image(); image.decoding = 'async';
-        image.onload = () => { loading.delete(index); if (!disposed) { frames.set(index, image); schedule(); load(); } };
+        image.onload = () => { 
+          loading.delete(index); 
+          if (!disposed) { 
+            frames.set(index, image); 
+            if (index === 0 && !loaded) setLoaded(true);
+            schedule(); 
+            load(); 
+          } 
+        };
         image.onerror = () => { loading.delete(index); if (!disposed) load(); };
         image.src = src(index);
       }
@@ -60,12 +71,46 @@ export default function WeddingScroll({ onProgressChange }: Props) {
       } return -1;
     };
     const draw = (image: HTMLImageElement) => {
-      const ratio = Math.min(devicePixelRatio || 1, 2); const width = Math.round(canvas.clientWidth * ratio); const height = Math.round(canvas.clientHeight * ratio);
-      if (!width || !height) return; if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
-      const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
-      const drawWidth = image.naturalWidth * scale; const drawHeight = image.naturalHeight * scale;
-      ctx.fillStyle = '#0c0b09'; ctx.fillRect(0, 0, width, height);
-      ctx.drawImage(image, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
+      const ratio = Math.min(devicePixelRatio || 1, 2); 
+      const width = Math.round(canvas.clientWidth * ratio); 
+      const height = Math.round(canvas.clientHeight * ratio);
+      if (!width || !height) return; 
+      if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+      
+      const isDesktop = width > height;
+
+      if (isDesktop) {
+        const scaleBg = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+        const drawBgWidth = image.naturalWidth * scaleBg; 
+        const drawBgHeight = image.naturalHeight * scaleBg;
+        
+        ctx.filter = 'blur(40px)';
+        ctx.drawImage(image, (width - drawBgWidth) / 2, (height - drawBgHeight) / 2, drawBgWidth, drawBgHeight);
+        
+        ctx.filter = 'none';
+        ctx.fillStyle = 'rgba(13, 11, 9, 0.4)';
+        ctx.fillRect(0, 0, width, height);
+
+        const scaleFg = height / image.naturalHeight;
+        const drawFgWidth = image.naturalWidth * scaleFg; 
+        const drawFgHeight = image.naturalHeight * scaleFg;
+        
+        ctx.drawImage(image, (width - drawFgWidth) / 2, (height - drawFgHeight) / 2, drawFgWidth, drawFgHeight);
+        
+        const gradient = ctx.createRadialGradient(width/2, height/2, height*0.3, width/2, height/2, width*0.7);
+        gradient.addColorStop(0, 'rgba(0,0,0,0)');
+        gradient.addColorStop(1, 'rgba(13, 11, 9, 0.8)');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, width, height);
+      } else {
+        ctx.filter = 'none';
+        const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+        const drawWidth = image.naturalWidth * scale; 
+        const drawHeight = image.naturalHeight * scale;
+        ctx.fillStyle = '#0D0B09'; 
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(image, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
+      }
     };
     const render = () => {
       raf = 0; const rect = section.getBoundingClientRect(); const progress = clamp(-rect.top / Math.max(section.offsetHeight - innerHeight, 1));
@@ -78,5 +123,22 @@ export default function WeddingScroll({ onProgressChange }: Props) {
     return () => { disposed = true; if (raf) cancelAnimationFrame(raf); observer.disconnect(); removeEventListener('scroll', schedule); removeEventListener('resize', resize); frames.forEach((image) => { image.src = ''; }); };
   }, [onProgressChange]);
 
-  return <section ref={sectionRef} id="top" className="relative h-[500vh] bg-[#0c0b09]"><div className="sticky top-0 h-[100svh] overflow-hidden bg-[url('/images/wedding/frame-01.webp')] bg-cover bg-center"><canvas ref={canvasRef} role="img" aria-label="A cinematic wedding story" className="block h-full w-full" /><div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(8,7,5,.65),transparent_38%,rgba(8,7,5,.55))]" /><p className="pointer-events-none absolute bottom-9 left-1/2 -translate-x-1/2 text-[9px] uppercase tracking-[.46em] text-white/80">Begin the story · scroll</p></div></section>;
+  return (
+    <section ref={sectionRef} id="cinematic" className="relative h-[600vh] bg-charcoal">
+      <div className="sticky top-0 h-[100svh] overflow-hidden bg-charcoal">
+        <canvas ref={canvasRef} role="img" aria-label="A cinematic wedding story" className="block h-full w-full object-cover" />
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(13,11,9,.4),transparent_20%,transparent_80%,rgba(13,11,9,.9))]" />
+        
+        {children}
+
+        <div className={`absolute inset-0 z-50 flex flex-col items-center justify-center bg-charcoal text-ivory transition-opacity duration-1000 ${loaded ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
+          <p className="font-display text-4xl mb-6">A & A</p>
+          <p className="text-[10px] uppercase tracking-[0.4em] mb-8 text-gold">The beginning of forever</p>
+          <div className="w-24 h-[1px] bg-white/20 relative overflow-hidden">
+            <div className="absolute top-0 left-0 h-full bg-gold animate-[pulse_1.5s_ease-in-out_infinite] w-full" />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
 }

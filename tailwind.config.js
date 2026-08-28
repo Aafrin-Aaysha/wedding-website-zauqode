@@ -4,18 +4,13 @@ export default {
   theme: {
     extend: {
       colors: {
-        ivory: '#FDF8F1',
-        champagne: '#F4E4CC',
-        wine: '#8F1D2C',
-        rose: '#A9364A',
-        blush: '#DFA3A8',
-        antique: '#B8893C',
-        softGold: '#D8B66A',
-        text: '#3D2A24',
-        muted: '#765F57',
-      },
-      boxShadow: {
-        soft: '0 20px 60px rgba(61, 42, 36, 0.08)',
+        charcoal: '#0D0B09',
+        ivory: '#F5EFE5',
+        gold: '#C49A52',
+        terracotta: '#A8663D',
+        wedding: '#7C332A',
+        rose: '#D8B79A',
+        jasmine: '#FFF9F0',
       },
       fontFamily: {
         display: ['Cormorant Garamond', 'serif'],
@@ -26,9 +21,14 @@ export default {
           '0%': { opacity: 0, transform: 'translateY(20px)' },
           '100%': { opacity: 1, transform: 'translateY(0)' },
         },
+        fadeIn: {
+          '0%': { opacity: 0 },
+          '100%': { opacity: 1 },
+        }
       },
       animation: {
-        fadeUp: 'fadeUp 1s ease-out both',
+        fadeUp: 'fadeUp 1.2s cubic-bezier(0.16, 1, 0.3, 1) both',
+        fadeIn: 'fadeIn 1.2s ease-out both',
       },
     },
   },
