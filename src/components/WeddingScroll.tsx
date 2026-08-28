@@ -80,15 +80,15 @@ export default function WeddingScroll({ onProgressChange, children }: Props) {
       const isDesktop = width > height;
 
       if (isDesktop) {
+        // FAST LAYERED RENDER: No expensive ctx.filter
         const scaleBg = Math.max(width / image.naturalWidth, height / image.naturalHeight);
         const drawBgWidth = image.naturalWidth * scaleBg; 
         const drawBgHeight = image.naturalHeight * scaleBg;
         
-        ctx.filter = 'blur(40px)';
         ctx.drawImage(image, (width - drawBgWidth) / 2, (height - drawBgHeight) / 2, drawBgWidth, drawBgHeight);
         
-        ctx.filter = 'none';
-        ctx.fillStyle = 'rgba(13, 11, 9, 0.4)';
+        // Darken the background to simulate depth instead of expensive blur
+        ctx.fillStyle = 'rgba(13, 11, 9, 0.85)';
         ctx.fillRect(0, 0, width, height);
 
         const scaleFg = height / image.naturalHeight;
@@ -97,13 +97,13 @@ export default function WeddingScroll({ onProgressChange, children }: Props) {
         
         ctx.drawImage(image, (width - drawFgWidth) / 2, (height - drawFgHeight) / 2, drawFgWidth, drawFgHeight);
         
-        const gradient = ctx.createRadialGradient(width/2, height/2, height*0.3, width/2, height/2, width*0.7);
+        // Vignette
+        const gradient = ctx.createRadialGradient(width/2, height/2, height*0.4, width/2, height/2, width*0.7);
         gradient.addColorStop(0, 'rgba(0,0,0,0)');
-        gradient.addColorStop(1, 'rgba(13, 11, 9, 0.8)');
+        gradient.addColorStop(1, 'rgba(13, 11, 9, 0.7)');
         ctx.fillStyle = gradient;
         ctx.fillRect(0, 0, width, height);
       } else {
-        ctx.filter = 'none';
         const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
         const drawWidth = image.naturalWidth * scale; 
         const drawHeight = image.naturalHeight * scale;
@@ -124,7 +124,7 @@ export default function WeddingScroll({ onProgressChange, children }: Props) {
   }, [onProgressChange]);
 
   return (
-    <section ref={sectionRef} id="cinematic" className="relative h-[600vh] bg-charcoal">
+    <section ref={sectionRef} id="cinematic" className="relative h-[450vh] bg-charcoal">
       <div className="sticky top-0 h-[100svh] overflow-hidden bg-charcoal">
         <canvas ref={canvasRef} role="img" aria-label="A cinematic wedding story" className="block h-full w-full object-cover" />
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(13,11,9,.4),transparent_20%,transparent_80%,rgba(13,11,9,.9))]" />
